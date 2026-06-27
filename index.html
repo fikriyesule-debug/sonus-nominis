@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonus Nominis</title>
+    <style>
+        body { margin: 0; background: #F9D1D9; height: 100vh; overflow: hidden; font-family: 'Segoe UI', sans-serif; color: #444; }
+        #onboarding-screen { position: absolute; width: 100%; height: 100%; backdrop-filter: blur(5px); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; transition: 1s; }
+        #character { position: fixed; bottom: 0; right: 20px; width: 400px; z-index: 15; }
+        #speech-bubble { background: white; padding: 25px; border-radius: 20px; max-width: 350px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1); position: absolute; top: 100px; left: 50px; z-index: 20; font-size: 18px; line-height: 1.5; white-space: pre-wrap; word-spacing: 4px; display: flex; flex-direction: column; align-items: center; }
+        .btn-style { background: #838F58 !important; color: white !important; border: none !important; padding: 12px 30px; border-radius: 20px; cursor: pointer; margin-top: 15px; opacity: 0; transition: 0.5s; }
+        #main-app { text-align: center; opacity: 0; transition: 1s; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 20px; }
+        #logo { width: 400px; }
+        #name-input { padding: 15px; border-radius: 10px; width: 250px; border: 1px solid #ccc; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div id="onboarding-screen">
+        <div id="speech-bubble">
+            <div id="text-container"></div>
+            <button id="next-btn" class="btn-style" onclick="nextScene()">Devam</button>
+        </div>
+        <img id="character" src="/el_sallayan_kiz.png">
+    </div>
+    <div id="main-app">
+        <img id="logo" src="/sonus_nominis.png">
+        <input type="text" id="name-input" placeholder="İsmini gir..." autocapitalize="off">
+        <button class="btn-style" style="opacity: 1;" onclick="calMelodiyi()">🎵 Sentezle</button>
+        <div id="nota-ekrani" style="margin-top:20px; font-size: 20px; color: #838F58;"></div>
+    </div>
+    <script>
+        let stage = 1;
+        let t1 = "Merhaba ! Ben Ece , bu uygulamayı senin için yaptım . İsminin frekansını keşfetmeye hazır mısın ?";
+        let t2 = "Sonus Nominis , ismindeki harfleri huzurlu notalara dönüştüren özel bir algoritmadır .";
+        let t3 = "Haydi devam edelim ! İsmini gir ve kendi melodini oluştur .";
+
+        function yazdir(text, callback) {
+            let container = document.getElementById('text-container');
+            let btn = document.getElementById('next-btn');
+            container.innerHTML = ""; btn.style.opacity = "0";
+            let i = 0;
+            let timer = setInterval(() => {
+                container.innerHTML += text.charAt(i++);
+                if(i === text.length) { clearInterval(timer); btn.style.opacity = "1"; if(callback) callback(); }
+            }, 50);
+        }
+
+        window.onload = () => yazdir(t1);
+
+        function nextScene() {
+            if(stage === 1) {
+                document.getElementById('character').src = "/dusunen_kiz.png";
+                stage = 2;
+                yazdir(t2);
+            } else if(stage === 2) {
+                document.getElementById('character').src = "/eller_basta_kiz.png";
+                stage = 3;
+                yazdir(t3, () => document.getElementById('next-btn').innerText = "Başla");
+            } else {
+                document.getElementById('onboarding-screen').style.opacity = "0";
+                setTimeout(() => { document.getElementById('onboarding-screen').style.display = "none"; document.getElementById('main-app').style.opacity = "1"; }, 1000);
+            }
+        }
+        async function calMelodiyi() {
+            const input = document.getElementById('name-input');
+            const notaEkrani = document.getElementById('nota-ekrani');
+            if(!input.value.trim()) { notaEkrani.innerText = "⚠️ Lütfen bir isim girin!"; return; }
+            notaEkrani.innerText = "🎵 " + input.value.toUpperCase().split("").join(" - ");
+            const res = await fetch('/cal', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ isim: input.value }) });
+            const blob = await res.blob();
+            new Audio(URL.createObjectURL(blob)).play();
+        }
+    </script>
+</body>
+</html>
